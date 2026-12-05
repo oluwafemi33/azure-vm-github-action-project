@@ -1,0 +1,34 @@
+name: Deploy Azure Linux VM
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: femi-vm-deployment
+  cancel-in-progress: false
+env:
+  RESOURCE_GROUP: femi-vm-rg
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Login to Azure
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+      - name: Validate, preview and deploy
+        env:
+          SSH_PUBLIC_KEY: ${{ vars.SSH_PUBLIC_KEY }}
+          SSH_SOURCE_CIDR: ${{ vars.SSH_SOURCE_CIDR }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -c 'import ipaddress,os; n=ipaddress.ip_network(os.environ["SSH_SOURCE_CIDR"]); assert n.version == 4 and n.prefixlen == 32, "Use a single IPv4 /32"'
+          test -n "$SSH_PUBLIC_KEY"
+          args=(--resource-group "$RESOURCE_GROUP" --template-file infrastructure/azuredeploy.json --parameters @infrastructure/azuredeploy.parameters.json "sshPublicKey=$SSH_PUBLIC_KEY" "sshSourceCidr=$SSH_SOURCE_CIDR")
+          az deployment group validate "${args[@]}"
+          az deployment group what-if "${args[@]}"
+          az deployment group create "${args[@]}" --mode Incremental --name "vm-${{ github.run_id }}" --query properties.outputs
+      - name: Verify VM
+        run: az vm list -g "$RESOURCE_GROUP" -d -o table
