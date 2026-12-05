@@ -20,6 +20,27 @@ $sub = az account show --query id -o tsv
 $scope = "/subscriptions/$sub/resourceGroups/femi-vm-rg"
 az ad sp create-for-rbac --name femi-vm-github --role Contributor --scopes $scope
 ```
+
+
+####
+$subscriptionId = az account show --query id -o tsv
+
+$resourceGroup = "femi-vm-rg"
+
+$scope = "/subscriptions/$subscriptionId/resourceGroups/$resourceGroup"
+or 
+$scope = "/subscriptions/bdd900df-dc8d-458a-8c94-f635601f2af6/resourceGroups/femi-vm-rg"
+
+Write-Host $scope
+##
+az ad sp list --display-name femi-vm-github --output table
+
+#### try this to creat the service principal
+az ad sp create-for-rbac --name "femi-vm-github" --role "Contributor" --scopes $scope
+
+
+
+
 Map appId to clientId, password to clientSecret, tenant to tenantId; add subscriptionId. Never commit or share the output. Alternatively run `./scripts/bootstrap.ps1 -SubscriptionId YOUR-SUBSCRIPTION-ID` in PowerShell instead of the manual bootstrap. It copies credentials to clipboard. Clear clipboard after use. Allow time for RBAC propagation.
 
 ## 4. SSH configuration
